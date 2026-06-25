@@ -158,6 +158,10 @@ if (fileInput) {
 }
 
 if (dropZone) {
+    dropZone.addEventListener('click', () => {
+        if (fileInput) fileInput.click();
+    });
+
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
         dropZone.classList.add('drag-over');
