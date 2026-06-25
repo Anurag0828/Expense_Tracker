@@ -8,6 +8,7 @@
 let currentTaskId = null;
 let selectedFileId = null;
 let selectedFileName = null;
+let selectedLocalFile = null;
 let ws = null;
 
 // ─── DOM Elements ─────────────────────────────────
@@ -26,6 +27,17 @@ const downloadBtn = document.getElementById('download-btn');
 const newUploadBtn = document.getElementById('new-upload-btn');
 const retryBtn = document.getElementById('retry-btn');
 
+// Local Upload Elements
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+const dropZone = document.getElementById('upload-form');
+const fileInput = document.getElementById('file-input');
+const filePreview = document.getElementById('file-preview');
+const previewFilename = document.getElementById('preview-filename');
+const previewFilesize = document.getElementById('preview-filesize');
+const clearFileBtn = document.getElementById('clear-file-btn');
+const uploadBtn = document.getElementById('upload-btn');
+
 // ─── Section Management ───────────────────────────
 function showSection(name) {
     Object.entries(sections).forEach(([key, el]) => {
@@ -43,7 +55,12 @@ async function loadGDriveFiles() {
     selectedFileName = null;
 
     try {
-        const response = await fetch('/api/gdrive/files');
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+        
+        const response = await fetch('/api/gdrive/files', { signal: controller.signal });
+        clearTimeout(timeoutId);
+        
         if (!response.ok) {
             throw new Error('Failed to load files from Google Drive');
         }
@@ -96,12 +113,121 @@ async function loadGDriveFiles() {
     } catch (error) {
         gdriveLoading.classList.add('hidden');
         gdriveEmpty.classList.remove('hidden');
-        gdriveEmpty.querySelector('p').textContent = `Error: ${error.message}`;
+        if (error.name === 'AbortError') {
+            gdriveEmpty.querySelector('p').textContent = 'Request timed out. Google Drive fetch is slow or blocked.';
+        } else {
+            gdriveEmpty.querySelector('p').textContent = `Error: ${error.message}`;
+        }
     }
 }
 
 // Load files on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', loadGDriveFiles);
+
+// ─── Tabs ─────────────────────────────────────────
+tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabContents.forEach(c => c.classList.remove('active'));
+        
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+});
+
+// ─── Local File Upload ────────────────────────────
+function handleLocalFile(file) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+        alert('Please select a ZIP file');
+        return;
+    }
+    
+    selectedLocalFile = file;
+    dropZone.classList.add('hidden');
+    filePreview.classList.remove('hidden');
+    previewFilename.textContent = file.name;
+    previewFilesize.textContent = formatFileSize(file.size);
+    uploadBtn.disabled = false;
+}
+
+if (fileInput) {
+    fileInput.addEventListener('change', (e) => {
+        handleLocalFile(e.target.files[0]);
+    });
+}
+
+if (dropZone) {
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        if (e.dataTransfer.files.length) {
+            handleLocalFile(e.dataTransfer.files[0]);
+        }
+    });
+}
+
+if (clearFileBtn) {
+    clearFileBtn.addEventListener('click', () => {
+        selectedLocalFile = null;
+        if (fileInput) fileInput.value = '';
+        if (filePreview) filePreview.classList.add('hidden');
+        if (dropZone) dropZone.classList.remove('hidden');
+        if (uploadBtn) uploadBtn.disabled = true;
+    });
+}
+
+if (uploadBtn) {
+    uploadBtn.addEventListener('click', async () => {
+        if (!selectedLocalFile) return;
+
+        uploadBtn.disabled = true;
+        uploadBtn.innerHTML = `
+            <svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12a9 9 0 11-6.219-8.56"/>
+            </svg>
+            <span>Uploading...</span>
+        `;
+
+        const formData = new FormData();
+        formData.append('file', selectedLocalFile);
+
+        try {
+            const response = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.detail || 'Upload failed');
+            }
+
+            const task = await response.json();
+            currentTaskId = task.id;
+
+            // Switch to processing view
+            document.getElementById('processing-filename').textContent = selectedLocalFile.name;
+            showSection('processing');
+            resetStages();
+
+            connectWebSocket(task.id);
+            startPolling(task.id);
+
+        } catch (error) {
+            showError(error.message);
+        }
+    });
+}
 
 // ─── Process Selected Document ─────────────────────
 processBtn.addEventListener('click', async () => {
@@ -290,6 +416,12 @@ async function showComplete() {
         const totalAmount = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
         document.getElementById('stat-amount').textContent = `₹${totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
+        // Update summary text
+        const summaryText = document.getElementById('complete-summary-text');
+        if (summaryText) {
+            summaryText.textContent = `Successfully extracted ${expenses.length} transactions to CSV/Excel format.`;
+        }
+
         // Build preview table
         const tbody = document.getElementById('expense-table-body');
         tbody.innerHTML = '';
@@ -348,6 +480,22 @@ function resetToUpload() {
         </svg>
         <span>Process Selected Document</span>
     `;
+
+    // Reset local upload
+    selectedLocalFile = null;
+    if (fileInput) fileInput.value = '';
+    if (filePreview) filePreview.classList.add('hidden');
+    if (dropZone) dropZone.classList.remove('hidden');
+    if (uploadBtn) {
+        uploadBtn.disabled = true;
+        uploadBtn.innerHTML = `
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <span>Upload & Process Document</span>
+        `;
+    }
+
     showSection('upload');
     loadGDriveFiles();
 }

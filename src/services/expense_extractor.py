@@ -225,9 +225,10 @@ async def process_zip_pipeline(
         )
         await progress.update(
             "completed", 100,
-            f"Done! {len(unique_expenses)} transactions exported to Excel"
+            f"Done! {len(unique_expenses)} transactions exported to CSV/Excel"
         )
-        logger.info(f"Pipeline complete for task {task.id}: {len(unique_expenses)} transactions")
+        logger.info(f"Pipeline complete for task {task.id}: Extracted {len(unique_expenses)} total transactions to CSV/Excel format.")
+        print(f"Pipeline complete for task {task.id}: Extracted {len(unique_expenses)} total transactions to CSV/Excel format.")
 
     except Exception as e:
         logger.error(f"Pipeline failed for task {task.id}: {e}", exc_info=True)

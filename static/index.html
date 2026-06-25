@@ -48,30 +48,86 @@
             <section id="upload-section" class="section active">
                 <div class="card glass-card upload-card">
                     <div class="card-header">
-                        <h2>Select Expense Report</h2>
-                        <p>Select a WhatsApp chat ZIP report from Google Drive to process</p>
+                        <h2>Upload Expense Report</h2>
+                        <p>Select a WhatsApp chat ZIP report to process</p>
                     </div>
 
-                    <div id="gdrive-list-container" class="gdrive-list-container">
-                        <!-- Loading State -->
-                        <div id="gdrive-loading" class="gdrive-loading">
-                            <div class="spinner-glow"></div>
-                            <p>Loading files from Google Drive...</p>
-                        </div>
-                        <!-- File List -->
-                        <div id="gdrive-file-list" class="gdrive-file-list hidden"></div>
-                        <!-- Empty State -->
-                        <div id="gdrive-empty" class="gdrive-empty hidden">
-                            <p>No ZIP files found in the Google Drive folder.</p>
-                        </div>
+                    <!-- Upload Tabs -->
+                    <div class="upload-tabs">
+                        <button class="tab-btn active" data-tab="gdrive-tab">Google Drive</button>
+                        <button class="tab-btn" data-tab="local-tab">Local File</button>
                     </div>
 
-                    <button id="process-btn" class="btn btn-primary btn-lg" disabled>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="5 3 19 12 5 21 5 3"/>
-                        </svg>
-                        <span>Process Selected Document</span>
-                    </button>
+                    <!-- Tab 1: Google Drive -->
+                    <div id="gdrive-tab" class="tab-content active">
+                        <div id="gdrive-list-container" class="gdrive-list-container">
+                            <!-- Loading State -->
+                            <div id="gdrive-loading" class="gdrive-loading">
+                                <div class="spinner-glow"></div>
+                                <p>Loading files from Google Drive...</p>
+                            </div>
+                            <!-- File List -->
+                            <div id="gdrive-file-list" class="gdrive-file-list hidden"></div>
+                            <!-- Empty State -->
+                            <div id="gdrive-empty" class="gdrive-empty hidden">
+                                <p>No ZIP files found in the Google Drive folder.</p>
+                            </div>
+                        </div>
+
+                        <button id="process-btn" class="btn btn-primary btn-lg" disabled>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            <span>Process Selected Document</span>
+                        </button>
+                    </div>
+
+                    <!-- Tab 2: Local Upload -->
+                    <div id="local-tab" class="tab-content">
+                        <form id="upload-form" class="drop-zone" onsubmit="return false;">
+                            <div class="drop-zone-content">
+                                <div class="upload-icon">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="17 8 12 3 7 8"/>
+                                        <line x1="12" y1="3" x2="12" y2="15"/>
+                                    </svg>
+                                </div>
+                                <h3 class="drop-text">Drag & Drop your ZIP file here</h3>
+                                <p class="drop-subtext">or click to browse from your device</p>
+                                
+                                <div class="file-types">
+                                    <span class="file-badge">.ZIP format only</span>
+                                    <span class="file-limit">Max 100MB</span>
+                                </div>
+                            </div>
+                            <input type="file" id="file-input" name="file" accept=".zip" class="file-input" hidden>
+                        </form>
+
+                        <!-- Selected File Info -->
+                        <div id="file-preview" class="file-preview hidden">
+                            <div class="file-info">
+                                <div class="file-icon">📦</div>
+                                <div>
+                                    <div class="file-name" id="preview-filename">report.zip</div>
+                                    <div class="file-size" id="preview-filesize">2.4 MB</div>
+                                </div>
+                            </div>
+                            <button type="button" id="clear-file-btn" class="btn-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <button id="upload-btn" class="btn btn-primary btn-lg" disabled style="margin-top: 24px; width: 100%;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            <span>Upload & Process Document</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Feature Cards -->
@@ -200,6 +256,7 @@
                     </div>
 
                     <h2>Processing Complete!</h2>
+                    <p id="complete-summary-text" class="text-muted" style="margin-bottom: 28px;">Successfully extracted transactions to CSV/Excel format.</p>
 
                     <!-- Summary Stats -->
                     <div class="stats-grid" id="stats-grid">

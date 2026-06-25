@@ -51,7 +51,7 @@ async def list_files_in_public_folder(folder_url: str) -> list[dict]:
     }
 
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(fetch_url, headers=headers, follow_redirects=True)
             response.raise_for_status()
             html_content = response.text
