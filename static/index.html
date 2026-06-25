@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Pipeline — Multi-Modal AI</title>
+    <meta name="description" content="AI-powered expense extraction from WhatsApp exports using OCR + Vision Language Models">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Expense Pipeline</h1>
+                    <p class="subtitle">Multi-Modal AI · OCR + VLM</p>
+                </div>
+            </div>
+            <div class="header-badge">
+                <span class="badge-dot"></span>
+                <span>System Ready</span>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+
+            <!-- ═══ STATE 1: Upload ═══ -->
+            <section id="upload-section" class="section active">
+                <div class="card glass-card upload-card">
+                    <div class="card-header">
+                        <h2>Select Expense Report</h2>
+                        <p>Select a WhatsApp chat ZIP report from Google Drive to process</p>
+                    </div>
+
+                    <div id="gdrive-list-container" class="gdrive-list-container">
+                        <!-- Loading State -->
+                        <div id="gdrive-loading" class="gdrive-loading">
+                            <div class="spinner-glow"></div>
+                            <p>Loading files from Google Drive...</p>
+                        </div>
+                        <!-- File List -->
+                        <div id="gdrive-file-list" class="gdrive-file-list hidden"></div>
+                        <!-- Empty State -->
+                        <div id="gdrive-empty" class="gdrive-empty hidden">
+                            <p>No ZIP files found in the Google Drive folder.</p>
+                        </div>
+                    </div>
+
+                    <button id="process-btn" class="btn btn-primary btn-lg" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                        <span>Process Selected Document</span>
+                    </button>
+                </div>
+
+                <!-- Feature Cards -->
+                <div class="features-grid">
+                    <div class="feature-card glass-card">
+                        <div class="feature-icon">🔍</div>
+                        <h3>OCR Extraction</h3>
+                        <p>NVIDIA Nemotron OCR v2 extracts text from receipts and payment screenshots</p>
+                    </div>
+                    <div class="feature-card glass-card">
+                        <div class="feature-icon">🤖</div>
+                        <h3>VLM Verification</h3>
+                        <p>Llama 3.2 Vision verifies and corrects OCR output by analyzing the actual image</p>
+                    </div>
+                    <div class="feature-card glass-card">
+                        <div class="feature-icon">💬</div>
+                        <h3>Chat Parsing</h3>
+                        <p>Extracts cash transactions from messages like "paid ₹500 for groceries"</p>
+                    </div>
+                    <div class="feature-card glass-card">
+                        <div class="feature-icon">🔄</div>
+                        <h3>Smart Dedup</h3>
+                        <p>Prevents duplicate entries using image hashing, amount matching & fuzzy vendor match</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ STATE 2: Processing ═══ -->
+            <section id="processing-section" class="section">
+                <div class="card glass-card processing-card">
+                    <div class="card-header">
+                        <h2>Processing Pipeline</h2>
+                        <p id="processing-filename"></p>
+                    </div>
+
+                    <!-- Progress Ring -->
+                    <div class="progress-container">
+                        <div class="progress-ring">
+                            <svg viewBox="0 0 120 120">
+                                <circle class="progress-bg" cx="60" cy="60" r="52"/>
+                                <circle class="progress-fill" id="progress-circle" cx="60" cy="60" r="52"
+                                    stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+                            </svg>
+                            <div class="progress-text">
+                                <span class="progress-pct" id="progress-pct">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stage Indicators -->
+                    <div class="stages" id="stages-list">
+                        <div class="stage" data-stage="downloading_gdrive">
+                            <div class="stage-icon">📥</div>
+                            <div class="stage-info">
+                                <span class="stage-label">Downloading ZIP</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="extracting_zip">
+                            <div class="stage-icon">📂</div>
+                            <div class="stage-info">
+                                <span class="stage-label">Extracting ZIP</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="checking_index">
+                            <div class="stage-icon">🗂️</div>
+                            <div class="stage-info">
+                                <span class="stage-label">Checking Index</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="ocr_processing">
+                            <div class="stage-icon">🔍</div>
+                            <div class="stage-info">
+                                <span class="stage-label">OCR Processing</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="vlm_verifying">
+                            <div class="stage-icon">🤖</div>
+                            <div class="stage-info">
+                                <span class="stage-label">VLM Verification</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="chat_parsing">
+                            <div class="stage-icon">💬</div>
+                            <div class="stage-info">
+                                <span class="stage-label">Chat Parsing</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="deduplicating">
+                            <div class="stage-icon">🔄</div>
+                            <div class="stage-info">
+                                <span class="stage-label">Deduplication</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                        <div class="stage" data-stage="generating_excel">
+                            <div class="stage-icon">📊</div>
+                            <div class="stage-info">
+                                <span class="stage-label">Generating Excel</span>
+                                <span class="stage-status">Waiting</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Message -->
+                    <div class="live-message" id="live-message">
+                        <span class="pulse-dot"></span>
+                        <span id="live-message-text">Initializing pipeline...</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ STATE 3: Complete ═══ -->
+            <section id="complete-section" class="section">
+                <div class="card glass-card complete-card">
+                    <div class="success-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </div>
+
+                    <h2>Processing Complete!</h2>
+
+                    <!-- Summary Stats -->
+                    <div class="stats-grid" id="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-value" id="stat-transactions">0</span>
+                            <span class="stat-label">Transactions</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="stat-amount">₹0</span>
+                            <span class="stat-label">Total Amount</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="stat-images">0</span>
+                            <span class="stat-label">Images Processed</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="stat-dedup">0</span>
+                            <span class="stat-label">Duplicates Removed</span>
+                        </div>
+                    </div>
+
+                    <!-- Expense Preview Table -->
+                    <div class="table-container" id="expense-table-container">
+                        <table class="expense-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date</th>
+                                    <th>Vendor</th>
+                                    <th>Amount</th>
+                                    <th>Source</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expense-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                        <button id="download-btn" class="btn btn-primary btn-lg">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>Download Excel</span>
+                        </button>
+                        <button id="new-upload-btn" class="btn btn-secondary btn-lg">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="1 4 1 10 7 10"/>
+                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                            </svg>
+                            <span>Process Another</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ Error State ═══ -->
+            <section id="error-section" class="section">
+                <div class="card glass-card error-card">
+                    <div class="error-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="15" y1="9" x2="9" y2="15"/>
+                            <line x1="9" y1="9" x2="15" y2="15"/>
+                        </svg>
+                    </div>
+                    <h2>Processing Failed</h2>
+                    <p class="error-message" id="error-message">An unexpected error occurred.</p>
+                    <button id="retry-btn" class="btn btn-primary btn-lg">
+                        <span>Try Again</span>
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Multi-Modal AI Expense Pipeline · OCR + VLM · PyTorch · Hugging Face · FastAPI</p>
+        </footer>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
